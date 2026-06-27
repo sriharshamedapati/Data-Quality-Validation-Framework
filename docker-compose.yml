@@ -1,0 +1,36 @@
+version: "3.8"
+
+services:
+  data-validator:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: data-quality-framework:latest
+    container_name: data_quality_validator
+
+    # Mount the local examples/ directory so the container reads configs/CSVs
+    # from the host, and writes the output JSON report back to the host.
+    volumes:
+      - ./examples:/app/examples
+      - ./output:/app/output
+
+    # Run the CLI against the example suite and data.
+    # Override with: docker-compose run data-validator run --config ... --data ...
+    command:
+      - "run"
+      - "--config"
+      - "/app/examples/suite.yaml"
+      - "--data"
+      - "/app/examples/sample_data.csv"
+      - "--output"
+      - "/app/output/validation_report.json"
+      - "--verbose"
+
+    # Environment variables (override via .env file — never commit real secrets)
+    environment:
+      - PYTHONPATH=/app
+      - PYTHONUNBUFFERED=1
+
+    # Read optional environment overrides from .env (see .env.example)
+    env_file:
+      - .env.example

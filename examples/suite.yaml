@@ -1,0 +1,89 @@
+# Data Quality Expectation Suite for the Users Table Extract
+# This suite exercises all 7 required expectation types.
+# Known issues in sample_data.csv that this suite will CATCH:
+#   - user_id column has a duplicate (row index 15: user_id=2 appears twice)
+#   - email column has 3 null values (rows 5, 8, 18)
+#   - status column has 'UNKNOWN' value (row 10) — not in allowed set
+#   - score column has value 250.0 (row 19) — outside [0, 100] range
+#   - age column has value 150 (row 21) — outside [0, 120] range
+
+dataset_name: "users_table_extract"
+
+expectations:
+  # 1. Row count check — ensures the pipeline didn't silently lose records
+  - expectation_type: "expect_table_row_count_to_be_between"
+    kwargs:
+      min_value: 20
+      max_value: 30
+
+  # 2. Primary key must never be null
+  - expectation_type: "expect_column_to_not_be_null"
+    kwargs:
+      column: "user_id"
+
+  # 3. Primary key must be unique — WILL FAIL (duplicate user_id=2)
+  - expectation_type: "expect_column_values_to_be_unique"
+    kwargs:
+      column: "user_id"
+
+  # 4. Name column must not be null
+  - expectation_type: "expect_column_to_not_be_null"
+    kwargs:
+      column: "name"
+
+  # 5. Email column must not be null — WILL FAIL (3 nulls present)
+  - expectation_type: "expect_column_to_not_be_null"
+    kwargs:
+      column: "email"
+
+  # 6. user_id must be integer type
+  - expectation_type: "expect_column_values_to_be_of_type"
+    kwargs:
+      column: "user_id"
+      type_: "int64"
+
+  # 7. Score must be float type
+  - expectation_type: "expect_column_values_to_be_of_type"
+    kwargs:
+      column: "score"
+      type_: "float64"
+
+  # 8. Status must belong to allowed values — WILL FAIL ('UNKNOWN' found)
+  - expectation_type: "expect_column_values_to_be_in_set"
+    kwargs:
+      column: "status"
+      value_set: ["active", "inactive", "pending"]
+
+  # 9. Country code must belong to known markets
+  - expectation_type: "expect_column_values_to_be_in_set"
+    kwargs:
+      column: "country_code"
+      value_set: ["IN", "US", "UK", "CA", "DE", "AU", "SG"]
+
+  # 10. Score must be between 0 and 100 — WILL FAIL (score=250.0 exists)
+  - expectation_type: "expect_column_values_to_be_between"
+    kwargs:
+      column: "score"
+      min_value: 0
+      max_value: 100
+
+  # 11. Age must be between 0 and 120 — WILL FAIL (age=150 exists)
+  - expectation_type: "expect_column_values_to_be_between"
+    kwargs:
+      column: "age"
+      min_value: 0
+      max_value: 120
+
+  # 12. Average score should be in a healthy range (known average ~78)
+  - expectation_type: "expect_column_mean_to_be_between"
+    kwargs:
+      column: "score"
+      min_value: 60.0
+      max_value: 100.0
+
+  # 13. Average salary should be reasonable
+  - expectation_type: "expect_column_mean_to_be_between"
+    kwargs:
+      column: "salary"
+      min_value: 40000
+      max_value: 100000
